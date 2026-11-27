@@ -1,0 +1,136 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">+</div>
+      <div>
+        <div class="brand-name">ClinicCare</div>
+        <div class="brand-tag">OPD &amp; Consultation Desk</div>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Primary Navigation">
+      <a routerLink="/patients" routerLinkActive="active" class="nav-link">
+        1. Patients
+      </a>
+      <a routerLink="/appointments" routerLinkActive="active" class="nav-link">
+        2. Appointments
+      </a>
+      <a routerLink="/consultations" routerLinkActive="active" class="nav-link">
+        3. Consultations
+      </a>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="toggleReports()">
+        {{ showReports() ? 'Hide Reports' : 'Daily Report' }}
+      </button>
+      <button type="button" class="user-pill" (click)="openLogin()" title="Switch Staff Account">
+        <span class="user-dot"></span>
+        <span>{{ currentUser().displayName }}</span>
+        <span class="user-role">{{ currentUser().role }}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  @if (showReports()) {
+    <section class="card report-panel">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Today's Clinic Report</h2>
+          <p class="card-subtitle">Live snapshot across patients, appointments, and consultations</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="refreshReport()">
+          Refresh
+        </button>
+      </div>
+
+      @if (loadingReport()) {
+        <div class="empty-state">Loading report summary...</div>
+      } @else {
+        @if (reportSummary(); as r) {
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">Total Patients</div>
+              <div class="kpi-value">{{ r.totalPatients }}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Today's Appointments</div>
+              <div class="kpi-value">{{ r.todayAppointments }}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Today Pending</div>
+              <div class="kpi-value warn">{{ r.todayPending }}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">Today Completed</div>
+              <div class="kpi-value success">{{ r.todayCompleted }}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">All Consultations</div>
+              <div class="kpi-value">{{ r.totalCompletedConsultations }}</div>
+            </div>
+          </div>
+
+          @if (r.doctorBreakdown.length > 0) {
+            <div class="table-wrap" style="margin-top: 14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Doctor</th>
+                    <th>Today's Appointments</th>
+                    <th>Completed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (d of r.doctorBreakdown; track d.doctorName) {
+                    <tr>
+                      <td><strong>{{ d.doctorName }}</strong></td>
+                      <td>{{ d.totalAppointments }}</td>
+                      <td>{{ d.completedAppointments }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+    </section>
+  }
+
+  <router-outlet />
+</main>
+
+@if (showLoginModal()) {
+  <div class="modal-backdrop" (click)="showLoginModal.set(false)">
+    <div class="modal-card card" (click)="$event.stopPropagation()">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Staff Login (Optional)</h2>
+          <p class="card-subtitle">Demo accounts: doctor / clinic123 or reception / clinic123</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showLoginModal.set(false)">✕</button>
+      </div>
+
+      @if (loginError()) {
+        <div class="alert alert-error">{{ loginError() }}</div>
+      }
+
+      <form (ngSubmit)="submitLogin()">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" name="username" [(ngModel)]="loginUsername" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" name="password" type="password" [(ngModel)]="loginPassword" required placeholder="clinic123" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" [disabled]="loggingIn()">
+          {{ loggingIn() ? 'Signing in...' : 'Sign In' }}
+        </button>
+      </form>
+    </div>
+  </div>
+}
